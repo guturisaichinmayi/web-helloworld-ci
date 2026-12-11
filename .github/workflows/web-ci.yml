@@ -6,16 +6,21 @@ permissions:
   contents: read
 
 jobs:
-   code-quality:
+  code-quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22' }
-      - run: npx --yes htmlhint@1.1.4 index.html
-      - run: npx --yes stylelint@16 style.css
-      - run: node --check script.js
-      - run: npx --yes eslint@9 --no-config-lookup --rule '{"no-unused-vars":"off"}' script.js
+        with:
+          node-version: "22"
+      - name: HTML Check
+        run: npx --yes htmlhint@1.1.4 index.html
+      - name: CSS Check
+        run: npx --yes stylelint@16 style.css
+      - name: JS Syntax Check
+        run: node --check script.js
+      - name: ESLint Check
+        run: npx --yes eslint@9 --no-config-lookup script.js
 
   testing:
     runs-on: ubuntu-latest
@@ -23,27 +28,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22' }
-      - run: node --test script.test.js
+        with:
+          node-version: "22"
+      - name: Run Unit Tests
+        run: node --test script.test.js
 
   security-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, persist-credentials: false }
-      - uses: aquasecurity/trivy-action@v0.36.0
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'json'
-          output: 'trivy-report.json'
-          severity: 'HIGH,CRITICAL'
-          scanners: 'vuln,misconfig,secret'
-          exit-code: '1'
-      - if: always()
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Trivy Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "json"
+          output: "trivy-report.json"
+          severity: "HIGH,CRITICAL"
+          scanners: "vuln,misconfig,secret"
+          exit-code: "1"
+      - name: Upload Trivy Report
+        if: always()
         uses: actions/upload-artifact@v4
-        with: { name: trivy-security-report, path: trivy-report.json }
-      - if: always()
+        with:
+          name: trivy-security-report
+          path: trivy-report.json
+      - name: Gitleaks Scan
+        if: always()
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -55,7 +69,8 @@ jobs:
     needs: [code-quality, testing, security-check]
     if: always()
     steps:
-      - run: |
+      - name: Summary Table
+        run: |
           echo "| Stage | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           echo "| Quality | ${{ needs.code-quality.result }} |" >> $GITHUB_STEP_SUMMARY
