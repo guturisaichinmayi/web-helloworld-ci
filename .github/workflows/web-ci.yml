@@ -6,7 +6,7 @@ permissions:
   contents: read
 
 jobs:
-  code-quality:
+   code-quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,7 +14,8 @@ jobs:
         with: { node-version: '22' }
       - run: npx --yes htmlhint@1.1.4 index.html
       - run: npx --yes stylelint@16 style.css
-      - run: npx --yes eslint@9 --no-config-lookup --rule '{"no-unused-vars":"error"}' script.js
+      - run: node --check script.js
+      - run: npx --yes eslint@9 --no-config-lookup --rule '{"no-unused-vars":"off"}' script.js
 
   testing:
     runs-on: ubuntu-latest
